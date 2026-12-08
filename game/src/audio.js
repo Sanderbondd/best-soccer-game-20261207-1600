@@ -52,7 +52,7 @@ export function createAudio() {
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    const filter = context.createBiquadFilter();
+    const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = frequency;
     const gain = ctx.createGain();
