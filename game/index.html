@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Street Strikers — Rooftop Cup</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0a1410;
+    color: #f2f5f2;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 10px 24px;
+  }
+  header { text-align: center; margin-bottom: 10px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: 1px; }
+  header h1 span { color: #ffd54a; }
+  header p { margin: 4px 0 0; color: #9db8a6; font-size: 14px; }
+  #scoreboard {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+    font-weight: 700;
+  }
+  .team-box { padding: 10px 18px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .team-box.home { background: #e8491d; }
+  .team-box.away { background: #1d6fe8; }
+  .team-box .goals { font-size: 26px; min-width: 28px; text-align: center; }
+  #clock {
+    background: #101c15;
+    color: #ffd54a;
+    font-size: 24px;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  #stage { position: relative; }
+  canvas {
+    display: block;
+    width: min(1052px, 96vw);
+    height: auto;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.55);
+    cursor: crosshair;
+    background: #187a3c;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(6, 20, 12, 0.72);
+    border-radius: 12px;
+    text-align: center;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { margin: 0; font-size: 34px; }
+  .overlay p { margin: 0; max-width: 560px; line-height: 1.55; color: #d7e5db; }
+  .overlay .controls { font-size: 14px; color: #ffd54a; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    font-size: 17px;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 999px;
+    background: #ffd54a;
+    color: #231a00;
+    cursor: pointer;
+  }
+  button:hover { background: #ffe082; }
+  #banner {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    background: #ffd54a;
+    color: #231a00;
+    font-weight: 800;
+    font-size: 24px;
+    padding: 10px 26px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s, transform 0.15s;
+    white-space: nowrap;
+  }
+  #banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #hud-bottom {
+    width: min(1052px, 96vw);
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  #stamina { flex: 0 0 260px; }
+  #stamina-label { font-size: 12px; color: #9db8a6; margin-bottom: 4px; }
+  #stamina-bar { height: 10px; background: #1d3325; border-radius: 999px; overflow: hidden; }
+  #stamina-fill { height: 100%; width: 100%; background: #7cf29c; transition: width 0.2s; }
+  #stamina-fill.low { background: #ff8a65; }
+  #feed { flex: 1; font-size: 14px; color: #cfe3d4; min-height: 20px; }
+  #mute-button {
+    font-size: 13px;
+    padding: 8px 16px;
+    background: #1d3325;
+    color: #d7e5db;
+  }
+  #selftest-output { display: none; }
+  footer { margin-top: 14px; color: #6f8a78; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ STREET STRIKERS <span>· Rooftop Cup</span></h1>
+  <p>Five-a-side under the floodlights — Ember Foxes vs Azure Herons. Two minutes, one cup.</p>
+</header>
+
+<div id="scoreboard" aria-label="Scoreboard">
+  <div class="team-box home"><span>🦊 Ember Foxes</span><span class="goals" id="home-score">0</span></div>
+  <div id="clock">00:00</div>
+  <div class="team-box away"><span class="goals" id="away-score">0</span><span>Azure Herons 🐦</span></div>
+</div>
+
+<div id="stage">
+  <canvas id="pitch" width="1052" height="692"></canvas>
+  <div id="banner" role="status"></div>
+  <div id="menu" class="overlay">
+    <h2>🏆 The Rooftop Cup</h2>
+    <p>You are the Ember Foxes, in orange. Win the ball, pick a pass, and beat the Herons' keeper before the 90-minute clock runs out. Sprinting drains stamina — ease off and it comes back.</p>
+    <p class="controls">Move: WASD / arrows &nbsp;·&nbsp; Sprint: Shift &nbsp;·&nbsp; Pass: Space or X &nbsp;·&nbsp; Shoot: Z &nbsp;·&nbsp; Mouse: click to pass or shoot toward the cursor &nbsp;·&nbsp; Pause: P</p>
+    <button id="start-button">Kick off ▶</button>
+  </div>
+  <div id="end-screen" class="overlay hidden">
+    <h2 id="end-title">Full time</h2>
+    <p id="end-score"></p>
+    <p>Thanks for playing Street Strikers. Fancy a rematch?</p>
+    <button id="restart-button">Play again ↻</button>
+  </div>
+</div>
+
+<div id="hud-bottom">
+  <div id="stamina">
+    <div id="stamina-label">Stamina 100%</div>
+    <div id="stamina-bar"><div id="stamina-fill"></div></div>
+  </div>
+  <div id="feed" role="status">Welcome to the Rooftop Cup.</div>
+  <button id="mute-button">🔊 Sound on</button>
+</div>
+
+<div id="selftest-output"></div>
+<footer>Street Strikers — an original game. No network requests; all art and sound are made in code.</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
